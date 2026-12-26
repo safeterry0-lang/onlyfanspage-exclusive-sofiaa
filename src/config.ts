@@ -30,7 +30,7 @@ export const profileConfig = {
     followers: '2,367 followers',
     status: 'Online now',
     verificationLabel: 'Verified creator',
-    coverImage: '/IMG-20261225-WA0043.jpg',
+    coverImage: '/new_banner.jpg',
     avatarImage: '/IMG-20261225-WA0042.jpg',
   },
   subscriptions: {

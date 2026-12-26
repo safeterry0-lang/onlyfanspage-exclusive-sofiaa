@@ -37,7 +37,7 @@ a { color: inherit; text-decoration: none; }
 .topbar-back:hover, .topbar-share:hover, .post-more:hover { color: var(--accent); }
 
 .hero-section { padding-bottom: 24px; }
-.cover-wrap { position: relative; overflow: hidden; aspect-ratio: 3 / 2; background: #F5F7FA; }
+.cover-wrap { position: relative; overflow: hidden; aspect-ratio: 1600 / 639; background: #F5F7FA; }
 .cover-wrap img, .cover-wrap .image-fallback { width: 100%; height: 100%; object-fit: cover; }
 .profile-actions { display: flex; justify-content: space-between; align-items: flex-end; padding: 0 16px; margin-top: -60px; position: relative; z-index: 2; }
 .avatar-ring { width: 120px; height: 120px; padding: 4px; background: var(--white); border-radius: 50%; }
