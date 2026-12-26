@@ -171,7 +171,9 @@ a { color: inherit; text-decoration: none; }
 .form-message { color: #087255; background: #ebfbf5; }
 .modal-submit { display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: 9px; padding: 12px 14px; border: 0; border-radius: 999px; color: var(--white); background: var(--accent); font-size: 12px; font-weight: 700; }
 .modal-submit:disabled { cursor: wait; opacity: .65; }
-.auth-note { display: flex; align-items: center; justify-content: center; gap: 5px; margin: 15px 0 0; color: var(--muted); font-size: 10px; text-align: center; }
+.auth-switch { display: block; width: 100%; margin: 12px 0 0; padding: 4px; border: 0; background: transparent; color: var(--accent-pressed); font-size: 12px; font-weight: 600; }
+.auth-switch:hover { text-decoration: underline; }
+.auth-note { display: flex; align-items: center; justify-content: center; gap: 5px; margin: 12px 0 0; color: var(--muted); font-size: 10px; text-align: center; }
 
 @media (min-width: 700px) { .app-shell { padding: 28px 0 70px; background: #FFFFFF; } .profile-frame { border: 1px solid var(--border); } }
 @media (max-width: 375px) { .plan-copy { gap: 5px; } .plan-title { font-size: 13px; } .plan-detail, .plan-price { font-size: 10px; } }

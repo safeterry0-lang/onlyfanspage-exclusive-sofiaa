@@ -26,6 +26,7 @@ import { supabase } from '@/lib/supabase';
 import { profileConfig, type ProfilePost } from '@/config';
 
 type Tab = 'posts' | 'media';
+type AuthMode = 'signin' | 'signup';
 
 type FallbackImageProps = {
   src: string;
@@ -53,6 +54,7 @@ function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [likedPosts, setLikedPosts] = useState<Set<string>>(new Set());
   const [authOpen, setAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<AuthMode>('signin');
   const [pendingPostId, setPendingPostId] = useState<string | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -92,9 +94,16 @@ function App() {
 
   const openAuth = (postId: string) => {
     setPendingPostId(postId);
+    setAuthMode('signin');
     setAuthError('');
     setAuthMessage('');
     setAuthOpen(true);
+  };
+
+  const switchAuthMode = (mode: AuthMode) => {
+    setAuthMode(mode);
+    setAuthError('');
+    setAuthMessage('');
   };
 
   const handleLike = (postId: string) => {
@@ -120,10 +129,23 @@ function App() {
     }
     setAuthSubmitting(true);
     try {
-      const result = await supabase.auth.signInWithPassword({ email, password });
-      if (result.error) {
-        setAuthError(result.error.message);
-        return;
+      if (authMode === 'signup') {
+        const { data, error } = await supabase.auth.signUp({ email, password });
+        if (error) {
+          setAuthError(error.message);
+          return;
+        }
+        if (!data.session) {
+          setAuthMode('signin');
+          setAuthMessage('Account created. Check your email to confirm it, then sign in.');
+          return;
+        }
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) {
+          setAuthError(error.message);
+          return;
+        }
       }
       if (pendingPostId) setLikedPosts((current) => new Set(current).add(pendingPostId));
       setAuthOpen(false);
@@ -131,7 +153,7 @@ function App() {
       setEmail('');
       setPassword('');
     } catch {
-      setAuthError('Sign-in is temporarily unavailable. Please try again later.');
+      setAuthError('Authentication is temporarily unavailable. Please try again later.');
     } finally {
       setAuthSubmitting(false);
     }
@@ -199,7 +221,7 @@ function App() {
         <nav className="bottom-nav" aria-label="Profile navigation"><button className="bottom-nav-item active" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Home"><Home size={20} /></button><button className="bottom-nav-item" onClick={() => setActiveTab('posts')} aria-label={profileConfig.labels.postsTab}><Grid3X3 size={19} /></button><button className="bottom-nav-item" onClick={() => setActiveTab('media')} aria-label={profileConfig.labels.mediaTab}><UserRound size={20} /></button><button className="bottom-nav-item" onClick={copyProfileLink} aria-label={profileConfig.labels.share}><Share2 size={19} /></button></nav>
         <footer className="profile-footer"><div className="footer-brand"><img className="brand-logo" src="/1000092768.png" alt="Sofia Amelia logo" /><span>{profileConfig.labels.footerBrand}</span></div><span>{profileConfig.labels.footerNote}</span></footer>
       </div>
-      {authOpen && <AuthModal email={email} password={password} error={authError} message={authMessage} submitting={authSubmitting} onEmailChange={setEmail} onPasswordChange={setPassword} onSubmit={handleAuthSubmit} onClose={() => setAuthOpen(false)} />}
+      {authOpen && <AuthModal mode={authMode} email={email} password={password} error={authError} message={authMessage} submitting={authSubmitting} onEmailChange={setEmail} onPasswordChange={setPassword} onModeChange={switchAuthMode} onSubmit={handleAuthSubmit} onClose={() => setAuthOpen(false)} />}
     </main>
   );
 }
@@ -224,10 +246,23 @@ function MediaTile({ post, onUnlock }: { post: ProfilePost; onUnlock: () => void
   return <button className="media-tile" onClick={post.locked ? onUnlock : undefined} aria-label={post.locked ? profileConfig.labels.unlock : post.caption}><FallbackImage src={post.image} alt={post.locked ? profileConfig.labels.lockedImageAlt : profileConfig.labels.openImageAlt} fallbackLabel={profileConfig.labels.missingImage} variant="media" className={post.locked ? 'media-image blurred-image' : 'media-image'} />{post.locked && <div className="media-lock"><LockKeyhole size={16} /></div>}{!post.locked && <div className="media-open"><ArrowUpRight size={13} /></div>}</button>;
 }
 
-type AuthModalProps = { email: string; password: string; error: string; message: string; submitting: boolean; onEmailChange: (value: string) => void; onPasswordChange: (value: string) => void; onSubmit: (event: FormEvent<HTMLFormElement>) => void; onClose: () => void };
+type AuthModalProps = {
+  mode: AuthMode;
+  email: string;
+  password: string;
+  error: string;
+  message: string;
+  submitting: boolean;
+  onEmailChange: (value: string) => void;
+  onPasswordChange: (value: string) => void;
+  onModeChange: (mode: AuthMode) => void;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  onClose: () => void;
+};
 
-function AuthModal({ email, password, error, message, submitting, onEmailChange, onPasswordChange, onSubmit, onClose }: AuthModalProps) {
-  return <div className="modal-backdrop" role="presentation" onMouseDown={onClose}><div className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title" onMouseDown={(event) => event.stopPropagation()}><button className="modal-close" onClick={onClose} aria-label="Close sign in dialog"><X size={19} /></button><div className="modal-mark"><img src="/1000092768.png" alt="" /></div><p className="eyebrow">Private access</p><h2 id="auth-title">Sign in to like</h2><p className="modal-subtitle">Use your secure account to like Sofia's posts.</p><form onSubmit={onSubmit}><label htmlFor="email">Email address</label><input id="email" type="email" autoComplete="email" value={email} onChange={(event) => onEmailChange(event.target.value)} required /><label htmlFor="password">Password</label><input id="password" type="password" autoComplete="current-password" value={password} onChange={(event) => onPasswordChange(event.target.value)} minLength={6} required />{error && <p className="form-error">{error}</p>}{message && <p className="form-message">{message}</p>}<button className="modal-submit" type="submit" disabled={submitting}>{submitting ? 'Please wait...' : 'Sign in securely'}<Send size={16} /></button></form><p className="auth-note"><Mail size={13} /> Passwords are handled securely and never stored in a CSV.</p></div></div>;
+function AuthModal({ mode, email, password, error, message, submitting, onEmailChange, onPasswordChange, onModeChange, onSubmit, onClose }: AuthModalProps) {
+  const isSignUp = mode === 'signup';
+  return <div className="modal-backdrop" role="presentation" onMouseDown={onClose}><div className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title" onMouseDown={(event) => event.stopPropagation()}><button className="modal-close" onClick={onClose} aria-label={isSignUp ? 'Close sign up dialog' : 'Close sign in dialog'}><X size={19} /></button><div className="modal-mark"><img src="/1000092768.png" alt="" /></div><p className="eyebrow">Private access</p><h2 id="auth-title">{isSignUp ? 'Create your account' : 'Sign in to like'}</h2><p className="modal-subtitle">{isSignUp ? "Join to like Sofia's posts and keep your access handy." : "Use your secure account to like Sofia's posts."}</p><form onSubmit={onSubmit}><label htmlFor="email">Email address</label><input id="email" type="email" autoComplete="email" value={email} onChange={(event) => onEmailChange(event.target.value)} required /><label htmlFor="password">Password</label><input id="password" type="password" autoComplete={isSignUp ? 'new-password' : 'current-password'} value={password} onChange={(event) => onPasswordChange(event.target.value)} minLength={6} required />{error && <p className="form-error">{error}</p>}{message && <p className="form-message">{message}</p>}<button className="modal-submit" type="submit" disabled={submitting}>{submitting ? 'Please wait...' : isSignUp ? 'Create account' : 'Sign in securely'}<Send size={16} /></button></form><button type="button" className="auth-switch" onClick={() => onModeChange(isSignUp ? 'signin' : 'signup')}>{isSignUp ? 'Already have an account? Sign in' : "Don't have an account? Sign up"}</button><p className="auth-note"><Mail size={13} /> Passwords are handled securely and never stored in a CSV.</p></div></div>;
 }
 
 export default App;
