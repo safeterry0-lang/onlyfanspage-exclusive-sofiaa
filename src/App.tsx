@@ -50,7 +50,7 @@ function App() {
   const [hasEntered, setHasEntered] = useState(false);
   const [leaveMessage, setLeaveMessage] = useState('');
   const [activeTab, setActiveTab] = useState<Tab>('posts');
-  const [shareState, setShareState] = useState('');
+  const [toast, setToast] = useState('');
   const [session, setSession] = useState<Session | null>(null);
   const [likedPosts, setLikedPosts] = useState<Set<string>>(new Set());
   const [authOpen, setAuthOpen] = useState(false);
@@ -83,14 +83,18 @@ function App() {
 
   const scrollToSubscription = () => subscriptionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
+  const showToast = (message: string) => {
+    setToast(message);
+    window.setTimeout(() => setToast(''), 2600);
+  };
+
   const copyProfileLink = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      setShareState(profileConfig.labels.copySuccess);
+      showToast(profileConfig.labels.copySuccess);
     } catch {
-      setShareState(profileConfig.labels.copyUnavailable);
+      showToast(profileConfig.labels.copyUnavailable);
     }
-    window.setTimeout(() => setShareState(''), 2200);
   };
 
   const openAuth = (postId: string) => {
@@ -118,6 +122,14 @@ function App() {
       else next.add(postId);
       return next;
     });
+  };
+
+  const handleSubscribe = () => {
+    if (!session) {
+      openAuth('subscription');
+      return;
+    }
+    showToast('Signed in — subscription checkout coming soon');
   };
 
   const handleAuthSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -157,7 +169,7 @@ function App() {
           return;
         }
       }
-      if (pendingPostId) setLikedPosts((current) => new Set(current).add(pendingPostId));
+      if (pendingPostId && pendingPostId !== 'subscription') setLikedPosts((current) => new Set(current).add(pendingPostId));
       setAuthOpen(false);
       setPendingPostId(null);
       setUsername('');
@@ -198,7 +210,7 @@ function App() {
         <header className="topbar">
           <div className="topbar-brand"><img className="brand-logo" src="/1000092768.png" alt="Sofia Amelia logo" /><span>{profileConfig.profile.displayName}</span>{accountUsername && <span className="topbar-username">@{accountUsername}</span>}</div>
           <div className="topbar-actions">
-            {shareState && <span className="share-toast" role="status">{shareState}</span>}
+            {toast && <span className="share-toast" role="status">{toast}</span>}
             <button className="icon-button topbar-back" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Back to top"><ArrowUp size={19} /></button>
             <button className="icon-button topbar-share" onClick={copyProfileLink} aria-label={profileConfig.labels.share}><Share2 size={19} /></button>
           </div>
@@ -208,7 +220,7 @@ function App() {
           <div className="cover-wrap"><FallbackImage src={profileConfig.profile.coverImage} alt={profileConfig.labels.coverAlt} fallbackLabel={profileConfig.labels.missingImage} variant="cover" /></div>
           <div className="profile-actions">
             <div className="avatar-ring"><FallbackImage src={profileConfig.profile.avatarImage} alt={profileConfig.profile.displayName} fallbackLabel={profileConfig.labels.missingImage} variant="avatar" /></div>
-            <div className="action-group">{shareState && <span className="share-toast" role="status">{shareState}</span>}<button className="share-button" onClick={copyProfileLink} aria-label={profileConfig.labels.share}><Share2 size={19} /></button></div>
+            <div className="action-group">{toast && <span className="share-toast" role="status">{toast}</span>}<button className="share-button" onClick={copyProfileLink} aria-label={profileConfig.labels.share}><Share2 size={19} /></button></div>
           </div>
           <div className="profile-intro">
             <div className="name-row"><h1>{profileConfig.profile.displayName}</h1><VerifiedBadge size={21} label={profileConfig.profile.verificationLabel} /></div>
@@ -221,7 +233,7 @@ function App() {
 
         <section className="subscription-section" ref={subscriptionRef} aria-labelledby="subscription-heading">
           <div className="section-heading-row"><div><p className="eyebrow">Exclusive access</p><h2 id="subscription-heading">{profileConfig.subscriptions.heading}</h2><p className="section-subheading">{profileConfig.subscriptions.subheading}</p></div><div className="access-badge"><Zap size={14} fill="currentColor" /> {profileConfig.labels.accessBadge}</div></div>
-          <div className="plan-list">{[profileConfig.subscriptions.monthly, profileConfig.subscriptions.quarterly].map((plan) => <button key={plan.title} className="plan-card" onClick={() => openAuth('subscription')}><div className="plan-copy"><span className="plan-title">{plan.title}</span><span className="plan-detail">{plan.detail}</span></div><div className="plan-price-wrap"><span className="plan-price">{plan.price}</span><span className="plan-arrow"><ArrowUpRight size={17} /></span></div></button>)}</div>
+          <div className="plan-list">{[profileConfig.subscriptions.monthly, profileConfig.subscriptions.quarterly].map((plan) => <button key={plan.title} className="plan-card" onClick={handleSubscribe}><div className="plan-copy"><span className="plan-title">{plan.title}</span><span className="plan-detail">{plan.detail}</span></div><div className="plan-price-wrap"><span className="plan-price">{plan.price}</span><span className="plan-arrow"><ArrowUpRight size={17} /></span></div></button>)}</div>
           <p className="secure-note"><Check size={14} /> {profileConfig.labels.secureNote}</p>
         </section>
 
