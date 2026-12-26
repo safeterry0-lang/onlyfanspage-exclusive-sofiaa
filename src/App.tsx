@@ -62,9 +62,12 @@ function App() {
   const subscriptionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
+    if (!supabase) return;
     let mounted = true;
     supabase.auth.getSession().then(({ data }) => {
       if (mounted) setSession(data.session);
+    }).catch(() => {
+      // Ignore transient auth lookup failures; the profile stays usable.
     });
     const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (mounted) setSession(nextSession);
@@ -111,18 +114,27 @@ function App() {
     event.preventDefault();
     setAuthError('');
     setAuthMessage('');
-    setAuthSubmitting(true);
-    const result = await supabase.auth.signInWithPassword({ email, password });
-    setAuthSubmitting(false);
-    if (result.error) {
-      setAuthError(result.error.message);
+    if (!supabase) {
+      setAuthError('Sign-in is not configured on this site yet.');
       return;
     }
-    if (pendingPostId) setLikedPosts((current) => new Set(current).add(pendingPostId));
-    setAuthOpen(false);
-    setPendingPostId(null);
-    setEmail('');
-    setPassword('');
+    setAuthSubmitting(true);
+    try {
+      const result = await supabase.auth.signInWithPassword({ email, password });
+      if (result.error) {
+        setAuthError(result.error.message);
+        return;
+      }
+      if (pendingPostId) setLikedPosts((current) => new Set(current).add(pendingPostId));
+      setAuthOpen(false);
+      setPendingPostId(null);
+      setEmail('');
+      setPassword('');
+    } catch {
+      setAuthError('Sign-in is temporarily unavailable. Please try again later.');
+    } finally {
+      setAuthSubmitting(false);
+    }
   };
 
   if (!hasEntered) {
