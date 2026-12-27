@@ -23,7 +23,13 @@ import {
 } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
+import { fetchCheckoutStatus, startCheckout, type SubscriptionPlanId, type SubscriptionStatus } from '@/lib/checkout';
 import { profileConfig, type ProfilePost } from '@/config';
+
+const PLAN_OPTIONS = [
+  ['monthly', profileConfig.subscriptions.monthly],
+  ['quarterly', profileConfig.subscriptions.quarterly],
+] as const satisfies ReadonlyArray<readonly [SubscriptionPlanId, { title: string; price: string; detail: string }]>;
 
 type Tab = 'posts' | 'media';
 type AuthMode = 'signin' | 'signup';
@@ -62,6 +68,8 @@ function App() {
   const [authError, setAuthError] = useState('');
   const [authMessage, setAuthMessage] = useState('');
   const [authSubmitting, setAuthSubmitting] = useState(false);
+  const [subscription, setSubscription] = useState<SubscriptionStatus | null>(null);
+  const [checkoutPlan, setCheckoutPlan] = useState<SubscriptionPlanId | null>(null);
   const subscriptionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -80,6 +88,21 @@ function App() {
       data.subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    const accessToken = session?.access_token;
+    if (!accessToken) {
+      setSubscription(null);
+      return;
+    }
+    let mounted = true;
+    fetchCheckoutStatus(accessToken).then((result) => {
+      if (mounted && result) setSubscription(result.subscription);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [session?.access_token]);
 
   const scrollToSubscription = () => subscriptionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
@@ -124,12 +147,21 @@ function App() {
     });
   };
 
-  const handleSubscribe = () => {
+  const handleSubscribe = async (plan: SubscriptionPlanId) => {
     if (!session) {
       openAuth('subscription');
       return;
     }
-    showToast('Signed in — subscription checkout coming soon');
+    if (checkoutPlan) return;
+    setCheckoutPlan(plan);
+    showToast('Opening secure checkout…');
+    const result = await startCheckout(plan, session.access_token);
+    setCheckoutPlan(null);
+    if (result.ok) {
+      window.location.assign(result.checkoutUrl);
+      return;
+    }
+    showToast(result.message);
   };
 
   const handleAuthSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -233,7 +265,8 @@ function App() {
 
         <section className="subscription-section" ref={subscriptionRef} aria-labelledby="subscription-heading">
           <div className="section-heading-row"><div><p className="eyebrow">Exclusive access</p><h2 id="subscription-heading">{profileConfig.subscriptions.heading}</h2><p className="section-subheading">{profileConfig.subscriptions.subheading}</p></div><div className="access-badge"><Zap size={14} fill="currentColor" /> {profileConfig.labels.accessBadge}</div></div>
-          <div className="plan-list">{[profileConfig.subscriptions.monthly, profileConfig.subscriptions.quarterly].map((plan) => <button key={plan.title} className="plan-card" onClick={handleSubscribe}><div className="plan-copy"><span className="plan-title">{plan.title}</span><span className="plan-detail">{plan.detail}</span></div><div className="plan-price-wrap"><span className="plan-price">{plan.price}</span><span className="plan-arrow"><ArrowUpRight size={17} /></span></div></button>)}</div>
+          <div className="plan-list">{PLAN_OPTIONS.map(([planId, plan]) => <button key={plan.title} className="plan-card" disabled={checkoutPlan !== null} onClick={() => { void handleSubscribe(planId); }}><div className="plan-copy"><span className="plan-title">{plan.title}</span><span className="plan-detail">{plan.detail}</span></div><div className="plan-price-wrap"><span className="plan-price">{plan.price}</span><span className="plan-arrow"><ArrowUpRight size={17} /></span></div></button>)}</div>
+          {subscription?.active && <p className="secure-note"><Check size={14} /> Subscription active until {new Date(subscription.active_until).toLocaleDateString()}</p>}
           <p className="secure-note"><Check size={14} /> {profileConfig.labels.secureNote}</p>
         </section>
 
