@@ -154,10 +154,6 @@ function App() {
   };
 
   const handleSubscribe = (plan: SubscriptionPlanId) => {
-    if (!session) {
-      openAuth('subscription');
-      return;
-    }
     if (checkoutPlan) return;
     setCheckoutPlan(plan);
   };
