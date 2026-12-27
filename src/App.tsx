@@ -76,6 +76,7 @@ function App() {
   const [authSubmitting, setAuthSubmitting] = useState(false);
   const [subscription, setSubscription] = useState<SubscriptionStatus | null>(null);
   const [checkoutPlan, setCheckoutPlan] = useState<SubscriptionPlanId | null>(null);
+  const [tipOpen, setTipOpen] = useState(false);
   const subscriptionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -253,6 +254,7 @@ function App() {
             <div className="meta-row"><span>{profileConfig.profile.username}</span><span className="meta-divider">•</span><span className="online-status"><span className="online-dot" />{profileConfig.profile.status}</span></div>
             <div className="details-row"><span>{profileConfig.profile.joined}</span><span className="detail-location"><MapPin size={14} />{profileConfig.profile.location}</span></div>
             <p className="profile-description">{profileConfig.profile.description}</p>
+            <button type="button" className="tip-button" onClick={() => setTipOpen(true)}><Heart size={13} /> {profileConfig.labels.tipButton}</button>
             <div className="audience-line"><span><CircleUserRound size={15} />{profileConfig.profile.followers}</span><span className="audience-divider" /><span>{profileConfig.labels.audienceNote}</span></div>
           </div>
         </section>
@@ -277,6 +279,7 @@ function App() {
       </div>
       {authOpen && <AuthModal mode={authMode} username={username} email={email} password={password} error={authError} message={authMessage} submitting={authSubmitting} onUsernameChange={setUsername} onEmailChange={setEmail} onPasswordChange={setPassword} onModeChange={switchAuthMode} onSubmit={handleAuthSubmit} onClose={() => setAuthOpen(false)} />}
       {checkoutPlan && <CryptoCheckout planTitle={profileConfig.subscriptions[checkoutPlan].title} amount={getPlanAmount(checkoutPlan)} onClose={() => setCheckoutPlan(null)} />}
+      {tipOpen && <CryptoCheckout planTitle={profileConfig.labels.tipButton} onClose={() => setTipOpen(false)} />}
     </main>
   );
 }

@@ -96,6 +96,7 @@ export const profileConfig = {
     viewsLabel: 'views',
     missingImage: 'Image preview coming soon',
     audienceNote: '209 posts · 1.2M views',
+    tipButton: 'Tip Sofia',
     accessBadge: 'VIP',
     secureNote: 'Secure checkout · Instant access',
     footerBrand: 'SA / private',
