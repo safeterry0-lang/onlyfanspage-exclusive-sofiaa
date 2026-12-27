@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="PYUSD">
+  <circle cx="32" cy="32" r="32" fill="#0070E0"/>
+  <path fill="#fff" d="M22 15h13.4c7 0 11.9 4.4 11.9 11.1 0 6.7-4.9 11.2-11.9 11.2h-7.1V49H22V15zm6.3 5.3v11.6h6.7c3.9 0 6.2-2.2 6.2-5.8 0-3.6-2.3-5.8-6.2-5.8h-6.7z"/>
+  <path fill="#fff" d="M34.7 29.5h5.2L29.6 49h-6.2l6.7-11.5h-3z" opacity=".0"/>
+</svg>

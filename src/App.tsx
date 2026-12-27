@@ -23,13 +23,19 @@ import {
 } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
-import { fetchCheckoutStatus, startCheckout, type SubscriptionPlanId, type SubscriptionStatus } from '@/lib/checkout';
+import { fetchCheckoutStatus, type SubscriptionPlanId, type SubscriptionStatus } from '@/lib/checkout';
+import { CryptoCheckout } from '@/components/CryptoCheckout';
 import { profileConfig, type ProfilePost } from '@/config';
 
 const PLAN_OPTIONS = [
   ['monthly', profileConfig.subscriptions.monthly],
   ['quarterly', profileConfig.subscriptions.quarterly],
 ] as const satisfies ReadonlyArray<readonly [SubscriptionPlanId, { title: string; price: string; detail: string }]>;
+
+function getPlanAmount(plan: SubscriptionPlanId): string | undefined {
+  const match = profileConfig.subscriptions[plan].price.match(/\d+(?:\.\d+)?/);
+  return match?.[0];
+}
 
 type Tab = 'posts' | 'media';
 type AuthMode = 'signin' | 'signup';
@@ -147,21 +153,13 @@ function App() {
     });
   };
 
-  const handleSubscribe = async (plan: SubscriptionPlanId) => {
+  const handleSubscribe = (plan: SubscriptionPlanId) => {
     if (!session) {
       openAuth('subscription');
       return;
     }
     if (checkoutPlan) return;
     setCheckoutPlan(plan);
-    showToast('Opening secure checkout…');
-    const result = await startCheckout(plan, session.access_token);
-    setCheckoutPlan(null);
-    if (result.ok) {
-      window.location.assign(result.checkoutUrl);
-      return;
-    }
-    showToast(result.message);
   };
 
   const handleAuthSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -265,7 +263,7 @@ function App() {
 
         <section className="subscription-section" ref={subscriptionRef} aria-labelledby="subscription-heading">
           <div className="section-heading-row"><div><p className="eyebrow">Exclusive access</p><h2 id="subscription-heading">{profileConfig.subscriptions.heading}</h2><p className="section-subheading">{profileConfig.subscriptions.subheading}</p></div><div className="access-badge"><Zap size={14} fill="currentColor" /> {profileConfig.labels.accessBadge}</div></div>
-          <div className="plan-list">{PLAN_OPTIONS.map(([planId, plan]) => <button key={plan.title} className="plan-card" disabled={checkoutPlan !== null} onClick={() => { void handleSubscribe(planId); }}><div className="plan-copy"><span className="plan-title">{plan.title}</span><span className="plan-detail">{plan.detail}</span></div><div className="plan-price-wrap"><span className="plan-price">{plan.price}</span><span className="plan-arrow"><ArrowUpRight size={17} /></span></div></button>)}</div>
+          <div className="plan-list">{PLAN_OPTIONS.map(([planId, plan]) => <button key={plan.title} className="plan-card" disabled={checkoutPlan !== null} onClick={() => handleSubscribe(planId)}><div className="plan-copy"><span className="plan-title">{plan.title}</span><span className="plan-detail">{plan.detail}</span></div><div className="plan-price-wrap"><span className="plan-price">{plan.price}</span><span className="plan-arrow"><ArrowUpRight size={17} /></span></div></button>)}</div>
           {subscription?.active && <p className="secure-note"><Check size={14} /> Subscription active until {new Date(subscription.active_until).toLocaleDateString()}</p>}
           <p className="secure-note"><Check size={14} /> {profileConfig.labels.secureNote}</p>
         </section>
@@ -282,6 +280,7 @@ function App() {
         <footer className="profile-footer"><div className="footer-brand"><img className="brand-logo" src="/1000092768.png" alt="Sofia Amelia logo" /><span>{profileConfig.labels.footerBrand}</span></div><span>{profileConfig.labels.footerNote}</span></footer>
       </div>
       {authOpen && <AuthModal mode={authMode} username={username} email={email} password={password} error={authError} message={authMessage} submitting={authSubmitting} onUsernameChange={setUsername} onEmailChange={setEmail} onPasswordChange={setPassword} onModeChange={switchAuthMode} onSubmit={handleAuthSubmit} onClose={() => setAuthOpen(false)} />}
+      {checkoutPlan && <CryptoCheckout planTitle={profileConfig.subscriptions[checkoutPlan].title} amount={getPlanAmount(checkoutPlan)} onClose={() => setCheckoutPlan(null)} />}
     </main>
   );
 }
