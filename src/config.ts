@@ -42,7 +42,7 @@ export const profileConfig = {
   posts: [
     {
       id: 'post-01',
-      date: 'Today, 9:42 AM',
+      date: '29 December 2026, 9:42 AM',
       caption: 'A little country mood today. Should I keep the hat on?',
       image: '/IMG-20261225-WA0040.jpg',
       locked: false,
@@ -51,7 +51,7 @@ export const profileConfig = {
     },
     {
       id: 'post-02',
-      date: 'Yesterday, 8:16 PM',
+      date: '28 December 2026, 8:16 PM',
       caption: 'A private little preview from tonight. The rest is waiting for you inside.',
       image: '/IMG-20261225-WA0033.jpg',
       locked: true,
